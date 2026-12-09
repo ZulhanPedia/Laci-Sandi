@@ -80,7 +80,7 @@ fun HomeScreen(
     var searchQuery by remember { mutableStateOf("") }
     var activeGroupKey by remember { mutableStateOf<String?>(null) }
 
-    var unlockPromptReason by remember { mutableStateOf<String?>(null) }
+    var showUnlockModal by remember { mutableStateOf(false) }
     var pendingAfterUnlock by remember { mutableStateOf<(() -> Unit)?>(null) }
 
     var showEntrySheet by remember { mutableStateOf(false) }
@@ -108,9 +108,9 @@ fun HomeScreen(
         }
     }
 
-    fun requestUnlock(reason: String, afterUnlock: (() -> Unit)? = null) {
-        unlockPromptReason = reason
+    fun requestUnlock(afterUnlock: (() -> Unit)? = null) {
         pendingAfterUnlock = afterUnlock
+        showUnlockModal = true
     }
 
     BackHandler(enabled = activeGroup != null) {
@@ -128,7 +128,7 @@ fun HomeScreen(
                         onSetUnlocked(false)
                         showNotice("Brankas dikunci (Locked) · Password kembali disembunyikan.")
                     } else {
-                        requestUnlock("Verifikasi 1x dengan sidik jari atau PIN untuk membuka sesi lihat password.")
+                        requestUnlock()
                     }
                 },
                 onCycleTheme = onCycleTheme
@@ -197,7 +197,7 @@ fun HomeScreen(
                     group = activeGroup,
                     isUnlocked = isUnlocked,
                     onBack = { activeGroupKey = null },
-                    onRequestUnlock = { reason, cb -> requestUnlock(reason, cb) },
+                    onRequestUnlock = { cb -> requestUnlock(cb) },
                     onAddAccount = {
                         editingEntry = null
                         prefilledGroup = activeGroup
@@ -267,7 +267,7 @@ fun HomeScreen(
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
-                                    text = "Tidak ada folder ditemukan",
+                                    text = if (entries.isEmpty()) "Belum ada akun tersimpan" else "Tidak ada folder ditemukan",
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -328,21 +328,20 @@ fun HomeScreen(
         }
     }
 
-    if (unlockPromptReason != null) {
+    if (showUnlockModal) {
         UnlockModal(
-            reason = unlockPromptReason!!,
             biometricEnabled = biometricEnabled,
             onVerifyPin = onVerifyPin,
             onSuccess = {
                 onSetUnlocked(true)
                 val cb = pendingAfterUnlock
-                unlockPromptReason = null
+                showUnlockModal = false
                 pendingAfterUnlock = null
                 cb?.invoke()
                 showNotice("Sesi terbuka (Unlock) · Password kini dapat dilihat.")
             },
             onDismiss = {
-                unlockPromptReason = null
+                showUnlockModal = false
                 pendingAfterUnlock = null
             }
         )

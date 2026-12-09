@@ -247,11 +247,14 @@ fun DriveBackupScreen(
                             onExternalActivityOpening(true)
                             signInLauncher.launch(driveService.getSignInIntent())
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0B4F6C)),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF0B4F6C),
+                            contentColor = Color.White
+                        ),
                         shape = RoundedCornerShape(10.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                     ) {
-                        Text("Hubungkan", fontSize = 12.sp)
+                        Text("Hubungkan", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -313,7 +316,10 @@ fun DriveBackupScreen(
                     }
                 },
                 enabled = !loadingDrive && accountEmail != null,
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0B4F6C)),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF0B4F6C),
+                    contentColor = Color.White
+                ),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .weight(1f)
@@ -321,7 +327,7 @@ fun DriveBackupScreen(
             ) {
                 Icon(Icons.Outlined.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Upload Drive", fontSize = 13.sp)
+                Text("Upload Drive", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
 
             OutlinedButton(

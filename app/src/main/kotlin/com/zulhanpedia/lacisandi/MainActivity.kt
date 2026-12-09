@@ -27,14 +27,22 @@ import com.zulhanpedia.lacisandi.ui.screens.InitialLockSetupScreen
 
 private val LightPalette = lightColorScheme(
     primary = Color(0xFF0B4F6C),
+    onPrimary = Color.White,
     background = Color(0xFFF3F4F6),
-    surface = Color(0xFFFFFFFF)
+    onBackground = Color(0xFF111827),
+    surface = Color(0xFFFFFFFF),
+    onSurface = Color(0xFF111827),
+    onSurfaceVariant = Color(0xFF6B7280)
 )
 
 private val DarkPalette = darkColorScheme(
     primary = Color(0xFF67D2F7),
+    onPrimary = Color.White,
     background = Color(0xFF111215),
-    surface = Color(0xFF181A1F)
+    onBackground = Color(0xFFF4F4F5),
+    surface = Color(0xFF181A1F),
+    onSurface = Color(0xFFF4F4F5),
+    onSurfaceVariant = Color(0xFFA1A1AA)
 )
 
 class MainActivity : FragmentActivity() {

@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -44,7 +42,6 @@ import androidx.fragment.app.FragmentActivity
 
 @Composable
 fun UnlockModal(
-    reason: String,
     biometricEnabled: Boolean,
     onVerifyPin: (String) -> Boolean,
     onSuccess: () -> Unit,
@@ -87,7 +84,6 @@ fun UnlockModal(
         )
         val info = BiometricPrompt.PromptInfo.Builder()
             .setTitle("Buka Kunci LaciSandi")
-            .setSubtitle(reason)
             .setNegativeButtonText("Pakai PIN")
             .build()
         prompt.authenticate(info)
@@ -98,6 +94,8 @@ fun UnlockModal(
             launchBiometricPrompt()
         }
     }
+
+    val isPinReady = pinInput.length == 6
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -110,10 +108,10 @@ fun UnlockModal(
                 Icon(
                     imageVector = Icons.Outlined.LockOpen,
                     contentDescription = null,
-                    tint = Color(0xFF0B4F6C)
+                    tint = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    text = "Verifikasi Keamanan",
+                    text = "Buka Kunci",
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -121,12 +119,6 @@ fun UnlockModal(
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    text = reason,
-                    fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
                 if (canBiometric) {
                     OutlinedButton(
                         onClick = { launchBiometricPrompt() },
@@ -148,7 +140,7 @@ fun UnlockModal(
                         pinInput = raw.filter { it.isDigit() }.take(6)
                         errorMsg = null
                     },
-                    label = { Text("Atau masukkan PIN 6 digit") },
+                    label = { Text("Masukkan PIN 6 digit") },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -167,18 +159,26 @@ fun UnlockModal(
         confirmButton = {
             Button(
                 onClick = {
-                    if (pinInput.length != 6) {
-                        errorMsg = "PIN harus 6 digit angka."
-                    } else if (onVerifyPin(pinInput)) {
+                    if (onVerifyPin(pinInput)) {
                         onSuccess()
                     } else {
                         errorMsg = "PIN salah. Silakan coba lagi."
                     }
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0B4F6C)),
+                enabled = isPinReady,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF0B4F6C),
+                    contentColor = Color.White,
+                    disabledContainerColor = Color(0xFF27272A),
+                    disabledContentColor = Color(0xFF71717A)
+                ),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Text("Buka Kunci")
+                Text(
+                    text = "Buka Kunci",
+                    color = if (isPinReady) Color.White else Color(0xFF9CA3AF),
+                    fontWeight = FontWeight.SemiBold
+                )
             }
         },
         dismissButton = {

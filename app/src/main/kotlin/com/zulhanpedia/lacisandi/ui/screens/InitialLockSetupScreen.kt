@@ -199,19 +199,22 @@ fun InitialLockSetupScreen(
                         }
                     }
 
+                    val isReady = pin.length == 6 && confirmPin.length == 6
                     Button(
                         onClick = {
-                            if (pin.length != 6) {
-                                errorMsg = "PIN harus terdiri dari 6 digit angka."
-                                return@Button
-                            }
                             if (pin != confirmPin) {
                                 errorMsg = "Konfirmasi PIN tidak cocok."
                                 return@Button
                             }
                             onSetupComplete(pin, biometricEnabled)
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0B4F6C)),
+                        enabled = isReady,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF0B4F6C),
+                            contentColor = Color.White,
+                            disabledContainerColor = Color(0xFF27272A),
+                            disabledContentColor = Color(0xFF71717A)
+                        ),
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -219,6 +222,7 @@ fun InitialLockSetupScreen(
                     ) {
                         Text(
                             text = "Simpan Kunci & Masuk ke Beranda",
+                            color = if (isReady) Color.White else Color(0xFF9CA3AF),
                             fontWeight = FontWeight.SemiBold
                         )
                     }

@@ -229,13 +229,20 @@ fun EntryFormSheet(
                     )
                     onSave(entry)
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0B4F6C)),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF0B4F6C),
+                    contentColor = Color.White
+                ),
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)
             ) {
-                Text(if (editingEntry != null) "Simpan Perubahan" else "Simpan ke LaciSandi")
+                Text(
+                    text = if (editingEntry != null) "Simpan Perubahan" else "Simpan ke LaciSandi",
+                    color = Color.White,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
 
             Spacer(modifier = Modifier.height(16.dp))

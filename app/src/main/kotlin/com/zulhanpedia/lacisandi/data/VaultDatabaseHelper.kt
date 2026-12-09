@@ -30,23 +30,9 @@ class VaultDatabaseHelper(
             """.trimIndent()
         )
         db.execSQL("CREATE INDEX idx_vault_group_key ON $TABLE_ENTRIES(group_key)")
-        seedInitialEntries(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
-
-    private fun seedInitialEntries(db: SQLiteDatabase) {
-        val now = Instant.now().toString()
-        val samples = listOf(
-            VaultEntry("seed-ig-1", "Instagram", "instagram.com", "instagram", "Sosial", "@rizky.pratama", "Rizky!Insta#2026", "Akun utama pribadi", now, now),
-            VaultEntry("seed-ig-2", "Instagram", "instagram.com", "instagram", "Sosial", "@tokokopi.nusantara", "KopiNusantara#88", "Akun usaha toko", now, now),
-            VaultEntry("seed-gg-1", "Google", "accounts.google.com", "google", "Kerja", "x3nth4nx.godok@gmail.com", "G00gl3!Vault#99", "Akun Google utama", now, now),
-            VaultEntry("seed-gh-1", "GitHub", "github.com", "github", "Kerja", "ZulhanPedia", "GitHub!Dev#2026", "Akun repositori LaciSandi", now, now)
-        )
-        for (item in samples) {
-            db.insert(TABLE_ENTRIES, null, toContentValues(item))
-        }
-    }
 
     fun getAllEntries(): List<VaultEntry> {
         val db = readableDatabase

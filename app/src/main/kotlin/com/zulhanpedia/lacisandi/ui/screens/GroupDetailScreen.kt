@@ -67,7 +67,7 @@ fun GroupDetailScreen(
     group: AppGroup,
     isUnlocked: Boolean,
     onBack: () -> Unit,
-    onRequestUnlock: (reason: String, afterUnlock: (() -> Unit)?) -> Unit,
+    onRequestUnlock: (afterUnlock: (() -> Unit)?) -> Unit,
     onAddAccount: () -> Unit,
     onEditEntry: (VaultEntry) -> Unit,
     onDeleteEntry: (VaultEntry) -> Unit,
@@ -209,26 +209,24 @@ fun GroupDetailScreen(
                                     text = "Status Locked · Password Tersembunyi",
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color(0xFFDC2626)
+                                    color = Color(0xFFEF4444)
                                 )
                                 Text(
-                                    text = "Verifikasi 1x sidik jari/PIN untuk melihat atau menyalin sandi.",
+                                    text = "Ketuk Buka Kunci untuk melihat atau menyalin sandi.",
                                     fontSize = 11.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             Button(
-                                onClick = {
-                                    onRequestUnlock(
-                                        "Verifikasi 1x untuk membuka semua password di folder ${group.displayName}.",
-                                        null
-                                    )
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626)),
+                                onClick = { onRequestUnlock(null) },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color(0xFFDC2626),
+                                    contentColor = Color.White
+                                ),
                                 shape = RoundedCornerShape(10.dp),
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                             ) {
-                                Text("Buka Kunci", fontSize = 12.sp)
+                                Text("Buka Kunci", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
@@ -276,7 +274,7 @@ fun GroupDetailScreen(
                                 IconButton(
                                     onClick = {
                                         if (!isUnlocked) {
-                                            onRequestUnlock("Buka kunci untuk mengubah akun ini.") {
+                                            onRequestUnlock {
                                                 onEditEntry(entry)
                                             }
                                         } else {
@@ -290,7 +288,7 @@ fun GroupDetailScreen(
                                 IconButton(
                                     onClick = {
                                         if (!isUnlocked) {
-                                            onRequestUnlock("Verifikasi sebelum menghapus akun.") {
+                                            onRequestUnlock {
                                                 onDeleteEntry(entry)
                                             }
                                         } else {
@@ -364,7 +362,7 @@ fun GroupDetailScreen(
                                 IconButton(
                                     onClick = {
                                         if (!isUnlocked) {
-                                            onRequestUnlock("Verifikasi 1x untuk melihat password.") {
+                                            onRequestUnlock {
                                                 revealedMap[entry.id] = true
                                             }
                                         } else {
@@ -382,7 +380,7 @@ fun GroupDetailScreen(
                                 IconButton(
                                     onClick = {
                                         if (!isUnlocked) {
-                                            onRequestUnlock("Verifikasi 1x untuk menyalin password.") {
+                                            onRequestUnlock {
                                                 copyToClipboard("Password", entry.password, true)
                                             }
                                         } else {
