@@ -36,6 +36,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -45,16 +46,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.zulhanpedia.lacisandi.data.AppUpdateInfo
+import com.zulhanpedia.lacisandi.data.AppUpdateService
 import com.zulhanpedia.lacisandi.model.AppGroup
 import com.zulhanpedia.lacisandi.model.VaultEntry
 import com.zulhanpedia.lacisandi.model.groupVaultEntries
 import com.zulhanpedia.lacisandi.ui.components.EntryFormSheet
 import com.zulhanpedia.lacisandi.ui.components.FinderHeader
 import com.zulhanpedia.lacisandi.ui.components.FolderIcon
+import com.zulhanpedia.lacisandi.ui.components.PostUpdateChangelogDialog
 import com.zulhanpedia.lacisandi.ui.components.UnlockModal
+import com.zulhanpedia.lacisandi.ui.components.UpdateAvailableDialog
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -70,6 +76,7 @@ fun HomeScreen(
     onRestoreEntries: (List<VaultEntry>, Boolean) -> Unit,
     onExternalActivityOpening: (Boolean) -> Unit
 ) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -83,6 +90,18 @@ fun HomeScreen(
     var showEntrySheet by remember { mutableStateOf(false) }
     var editingEntry by remember { mutableStateOf<VaultEntry?>(null) }
     var prefilledGroup by remember { mutableStateOf<AppGroup?>(null) }
+
+    var showPostUpdateChangelog by remember {
+        mutableStateOf(AppUpdateService.shouldShowPostUpdateChangelog(context))
+    }
+    var pendingUpdateInfo by remember { mutableStateOf<AppUpdateInfo?>(null) }
+
+    LaunchedEffect(Unit) {
+        val update = AppUpdateService.checkLatestUpdate(context)
+        if (update != null) {
+            pendingUpdateInfo = update
+        }
+    }
 
     val allGroups = remember(entries) { groupVaultEntries(entries) }
     val filteredGroups = remember(allGroups, searchQuery) {
@@ -359,6 +378,25 @@ fun HomeScreen(
                 editingEntry = null
                 prefilledGroup = null
             }
+        )
+    }
+
+    if (showPostUpdateChangelog) {
+        PostUpdateChangelogDialog(
+            onDismiss = {
+                AppUpdateService.markCurrentVersionSeen(context)
+                showPostUpdateChangelog = false
+            }
+        )
+    } else if (pendingUpdateInfo != null && !showUnlockModal && !showEntrySheet) {
+        val updateInfo = pendingUpdateInfo!!
+        UpdateAvailableDialog(
+            updateInfo = updateInfo,
+            onPostpone = {
+                AppUpdateService.postponeUpdate(context, updateInfo.tagName)
+                pendingUpdateInfo = null
+            },
+            onExternalActivityOpening = onExternalActivityOpening
         )
     }
 }

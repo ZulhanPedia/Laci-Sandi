@@ -95,6 +95,22 @@ jobs:
           path: release_output/${{ steps.meta.outputs.apk_name }}
           retention-days: 30
 
+      - name: Siapkan Catatan Rilis
+        id: notes
+        run: |
+          if [ -f "RELEASE_NOTES.md" ]; then
+            BODY_NOTES=$(cat RELEASE_NOTES.md)
+          else
+            BODY_NOTES="- Pembaruan stabilitas dan peningkatan kinerja aplikasi."
+          fi
+          {
+            echo "body<<EOF"
+            echo "Pembaruan LaciSandi v${{ steps.meta.outputs.version_name }} (Build ${{ steps.meta.outputs.version_code }})"
+            echo ""
+            echo "$BODY_NOTES"
+            echo "EOF"
+          } >> $GITHUB_OUTPUT
+
       - name: Buat GitHub Release & Lampirkan APK
         uses: softprops/action-gh-release@v2
         with:
@@ -102,8 +118,4 @@ jobs:
           name: LaciSandi v${{ steps.meta.outputs.version_name }} (${{ steps.meta.outputs.short_sha }})
           make_latest: 'true'
           files: release_output/${{ steps.meta.outputs.apk_name }}
-          body: |
-            Build otomatis LaciSandi (Pure Kotlin Android)
-            - Package: `com.zulhanpedia.lacisandi`
-            - Versi: `${{ steps.meta.outputs.version_name }}` (Code `${{ steps.meta.outputs.version_code }}`)
-            - Commit: `${{ steps.meta.outputs.short_sha }}`
+          body: ${{ steps.notes.outputs.body }}

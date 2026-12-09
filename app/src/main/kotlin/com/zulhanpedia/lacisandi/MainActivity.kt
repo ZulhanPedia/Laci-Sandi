@@ -101,6 +101,7 @@ private fun LaciSandiRoot(
                         }
                     }
                     backgroundedAtElapsedMs = 0L
+                    suppressAutoLock = false
                 }
                 else -> Unit
             }

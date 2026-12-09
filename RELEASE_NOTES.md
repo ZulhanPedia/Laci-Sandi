@@ -1,0 +1,5 @@
+- Penambahan fitur cek dan unduh pembaruan langsung dari dalam aplikasi.
+- Pop-up catatan perubahan kini tampil saat ada pembaruan baru dan setelah pembaruan terpasang.
+- Opsi "Update Nanti" untuk menunda pembaruan jika pengguna belum ingin memperbarui saat itu.
+- Peningkatan keamanan kunci otomatis setelah aplikasi ditinggalkan selama 30 detik.
+- Tampilan indikator status kunci lebih ringkas dengan tema otomatis mengikuti sistem perangkat.
