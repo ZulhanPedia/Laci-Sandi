@@ -16,7 +16,7 @@ if (keystorePropertiesFile.exists()) {
 
 extensions.configure<ApplicationExtension> {
     namespace = "com.zulhanpedia.lacisandi"
-    compileSdk = maxOf(35, flutter.compileSdkVersion)
+    compileSdk = maxOf(36, flutter.compileSdkVersion)
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
