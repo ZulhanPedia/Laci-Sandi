@@ -67,11 +67,17 @@ jobs:
           VERSION_CODE=$(grep 'versionCode =' app/build.gradle.kts | head -n1 | sed -E 's/[^0-9]//g')
           SHORT_SHA="${GITHUB_SHA::7}"
           APK_NAME="LaciSandi-v${VERSION_NAME}-${SHORT_SHA}.apk"
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            RELEASE_TAG="${GITHUB_REF_NAME}"
+          else
+            RELEASE_TAG="v${VERSION_NAME}-${SHORT_SHA}"
+          fi
           echo "version_name=${VERSION_NAME}" >> $GITHUB_OUTPUT
           echo "version_code=${VERSION_CODE}" >> $GITHUB_OUTPUT
           echo "short_sha=${SHORT_SHA}" >> $GITHUB_OUTPUT
           echo "apk_name=${APK_NAME}" >> $GITHUB_OUTPUT
-          echo "Nama file APK: ${APK_NAME} (versionCode: ${VERSION_CODE})"
+          echo "release_tag=${RELEASE_TAG}" >> $GITHUB_OUTPUT
+          echo "Nama file APK: ${APK_NAME} (release tag: ${RELEASE_TAG})"
 
       - name: Build APK Release (Kotlin)
         run: gradle assembleRelease --no-daemon
@@ -89,12 +95,13 @@ jobs:
           path: release_output/${{ steps.meta.outputs.apk_name }}
           retention-days: 30
 
-      - name: Buat GitHub Release (khusus tag v*)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Buat GitHub Release & Lampirkan APK
         uses: softprops/action-gh-release@v2
         with:
-          files: release_output/${{ steps.meta.outputs.apk_name }}
+          tag_name: ${{ steps.meta.outputs.release_tag }}
           name: LaciSandi v${{ steps.meta.outputs.version_name }} (${{ steps.meta.outputs.short_sha }})
+          make_latest: 'true'
+          files: release_output/${{ steps.meta.outputs.apk_name }}
           body: |
             Build otomatis LaciSandi (Pure Kotlin Android)
             - Package: `com.zulhanpedia.lacisandi`
