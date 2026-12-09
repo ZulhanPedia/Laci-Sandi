@@ -68,9 +68,11 @@ class KeystoreCrypto(context: Context) {
     fun getSecuritySettings(): SecuritySettings {
         val pinHash = prefs.getString(KEY_PIN_HASH, null)
         val bio = prefs.getBoolean(KEY_BIO_ENABLED, true)
+        val timeoutMs = prefs.getLong(KEY_AUTO_LOCK_MS, 30_000L)
         return SecuritySettings(
             isConfigured = !pinHash.isNullOrBlank(),
-            biometricEnabled = bio
+            biometricEnabled = bio,
+            autoLockTimeoutMs = timeoutMs
         )
     }
 
@@ -81,7 +83,30 @@ class KeystoreCrypto(context: Context) {
             .putString(KEY_PIN_SALT, Base64.encodeToString(salt, Base64.NO_WRAP))
             .putString(KEY_PIN_HASH, Base64.encodeToString(hash, Base64.NO_WRAP))
             .putBoolean(KEY_BIO_ENABLED, biometricEnabled)
+            .putLong(KEY_AUTO_LOCK_MS, 30_000L)
             .apply()
+    }
+
+    fun setBiometricEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_BIO_ENABLED, enabled).apply()
+    }
+
+    fun setAutoLockTimeoutMs(timeoutMs: Long) {
+        prefs.edit().putLong(KEY_AUTO_LOCK_MS, timeoutMs.coerceAtLeast(0L)).apply()
+    }
+
+    fun changePin(currentPin: String, newPin: String): PinVerifyResult {
+        val check = verifyPinWithLockout(currentPin)
+        if (check !is PinVerifyResult.Success) {
+            return check
+        }
+        val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+        val hash = pbkdf2Pin(newPin, salt)
+        prefs.edit()
+            .putString(KEY_PIN_SALT, Base64.encodeToString(salt, Base64.NO_WRAP))
+            .putString(KEY_PIN_HASH, Base64.encodeToString(hash, Base64.NO_WRAP))
+            .apply()
+        return PinVerifyResult.Success
     }
 
     fun verifyPin(inputPin: String): Boolean {
@@ -178,6 +203,7 @@ class KeystoreCrypto(context: Context) {
         private const val KEY_PIN_SALT = "pin_salt"
         private const val KEY_PIN_HASH = "pin_hash"
         private const val KEY_BIO_ENABLED = "bio_enabled"
+        private const val KEY_AUTO_LOCK_MS = "auto_lock_ms"
         private const val KEY_FAILED_PIN_COUNT = "failed_pin_count"
         private const val KEY_PIN_LOCK_UNTIL_MS = "pin_lock_until_ms"
         private const val MAX_FREE_ATTEMPTS = 3

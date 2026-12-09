@@ -40,7 +40,8 @@ data class AppGroup(
 
 data class SecuritySettings(
     val isConfigured: Boolean,
-    val biometricEnabled: Boolean
+    val biometricEnabled: Boolean,
+    val autoLockTimeoutMs: Long = 30_000L
 )
 
 data class DriveBackupItem(

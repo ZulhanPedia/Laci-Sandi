@@ -39,10 +39,9 @@ object AppUpdateService {
     private var checkedThisLaunch = false
 
     val CURRENT_VERSION_CHANGELOG = listOf(
-        "Tampilan pop-up pembaruan lebih rapi dan mudah dibaca.",
-        "Batas salah PIN 3 kali dengan jeda tunggu bertahap 30 detik untuk keamanan tambahan.",
-        "Halaman Cadangkan & Pulihkan Data disederhanakan agar mudah dipahami.",
-        "Cadangan data kini dapat dikunci langsung menggunakan PIN aplikasi."
+        "Menu Pengaturan baru untuk ubah PIN, kelola sidik jari, atur jeda kunci otomatis, dan cek pembaruan manual.",
+        "Dukungan Isi Otomatis (Autofill) Android untuk mengisi username dan sandi di browser serta aplikasi lain.",
+        "Pengisian otomatis tetap dilindungi verifikasi sidik jari atau PIN sebelum data diisi."
     )
 
     fun shouldShowPostUpdateChangelog(context: Context): Boolean {

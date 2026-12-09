@@ -23,6 +23,7 @@ import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -54,6 +55,7 @@ import com.zulhanpedia.lacisandi.data.AppUpdateInfo
 import com.zulhanpedia.lacisandi.data.AppUpdateService
 import com.zulhanpedia.lacisandi.data.KeystoreCrypto
 import com.zulhanpedia.lacisandi.model.AppGroup
+import com.zulhanpedia.lacisandi.model.SecuritySettings
 import com.zulhanpedia.lacisandi.model.VaultEntry
 import com.zulhanpedia.lacisandi.model.groupVaultEntries
 import com.zulhanpedia.lacisandi.ui.components.EntryFormSheet
@@ -68,13 +70,16 @@ import java.util.Locale
 @Composable
 fun HomeScreen(
     entries: List<VaultEntry>,
+    secSettings: SecuritySettings,
     isUnlocked: Boolean,
-    biometricEnabled: Boolean,
     onSetUnlocked: (Boolean) -> Unit,
     onVerifyPin: (String) -> Boolean,
     onGetLockoutState: () -> KeystoreCrypto.PinLockoutState,
     onVerifyPinWithLockout: (String) -> KeystoreCrypto.PinVerifyResult,
     onBiometricSuccess: () -> Unit,
+    onToggleBiometric: (Boolean) -> Unit,
+    onUpdateAutoLockTimeout: (Long) -> Unit,
+    onChangePin: (String, String) -> KeystoreCrypto.PinVerifyResult,
     onSaveEntry: (VaultEntry) -> Unit,
     onDeleteEntry: (VaultEntry) -> Unit,
     onRestoreEntries: (List<VaultEntry>, Boolean) -> Unit,
@@ -194,6 +199,15 @@ fun HomeScreen(
                     icon = { Icon(Icons.Outlined.Cloud, contentDescription = null) },
                     label = { Text("Drive") }
                 )
+                NavigationBarItem(
+                    selected = selectedTab == 2,
+                    onClick = {
+                        selectedTab = 2
+                        activeGroupKey = null
+                    },
+                    icon = { Icon(Icons.Outlined.Settings, contentDescription = null) },
+                    label = { Text("Pengaturan") }
+                )
             }
         }
     ) { padding ->
@@ -210,6 +224,18 @@ fun HomeScreen(
                         onRestoreEntries(restored, replace)
                     },
                     onExternalActivityOpening = onExternalActivityOpening
+                )
+            } else if (selectedTab == 2) {
+                SettingsScreen(
+                    secSettings = secSettings,
+                    onToggleBiometric = onToggleBiometric,
+                    onUpdateAutoLockTimeout = onUpdateAutoLockTimeout,
+                    onGetLockoutState = onGetLockoutState,
+                    onChangePin = onChangePin,
+                    onUpdateFound = { pendingUpdateInfo = it },
+                    onOpenCurrentChangelog = { showPostUpdateChangelog = true },
+                    onExternalActivityOpening = onExternalActivityOpening,
+                    onStatusMessage = { msg -> showNotice(msg) }
                 )
             } else if (activeGroup != null) {
                 GroupDetailScreen(
@@ -349,7 +375,7 @@ fun HomeScreen(
 
     if (showUnlockModal) {
         UnlockModal(
-            biometricEnabled = biometricEnabled,
+            biometricEnabled = secSettings.biometricEnabled,
             onGetLockoutState = onGetLockoutState,
             onVerifyPinWithLockout = onVerifyPinWithLockout,
             onBiometricSuccess = onBiometricSuccess,

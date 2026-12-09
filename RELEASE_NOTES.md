@@ -1,4 +1,3 @@
-- Tampilan pop-up pembaruan lebih rapi dan mudah dibaca.
-- Batas salah PIN 3 kali dengan jeda tunggu bertahap 30 detik untuk keamanan tambahan.
-- Halaman Cadangkan & Pulihkan Data disederhanakan agar lebih mudah dipahami.
-- Cadangan data kini dapat dikunci langsung menggunakan PIN aplikasi.
+- Penambahan menu Pengaturan untuk ubah PIN, atur sidik jari, jeda kunci otomatis, dan cek pembaruan manual.
+- Dukungan Isi Otomatis (Autofill) Android untuk membantu mengisi username dan sandi di browser maupun aplikasi lain.
+- Pengisian otomatis tetap dilindungi verifikasi sidik jari atau PIN sebelum data ditampilkan.

@@ -27,8 +27,6 @@ import com.zulhanpedia.lacisandi.ui.screens.AppLockGateScreen
 import com.zulhanpedia.lacisandi.ui.screens.HomeScreen
 import com.zulhanpedia.lacisandi.ui.screens.InitialLockSetupScreen
 
-private const val BACKGROUND_LOCK_TIMEOUT_MS = 30_000L
-
 private val LightPalette = lightColorScheme(
     primary = Color(0xFF0B4F6C),
     onPrimary = Color.White,
@@ -95,7 +93,7 @@ private fun LaciSandiRoot(
                 Lifecycle.Event.ON_START -> {
                     if (backgroundedAtElapsedMs > 0L && secSettings.isConfigured) {
                         val elapsed = SystemClock.elapsedRealtime() - backgroundedAtElapsedMs
-                        if (elapsed >= BACKGROUND_LOCK_TIMEOUT_MS) {
+                        if (elapsed >= secSettings.autoLockTimeoutMs) {
                             isAppEntered = false
                             isUnlocked = false
                         }
@@ -136,13 +134,24 @@ private fun LaciSandiRoot(
         } else {
             HomeScreen(
                 entries = entries,
+                secSettings = secSettings,
                 isUnlocked = isUnlocked,
-                biometricEnabled = secSettings.biometricEnabled,
                 onSetUnlocked = { isUnlocked = it },
                 onVerifyPin = { crypto.verifyPin(it) },
                 onGetLockoutState = { crypto.getPinLockoutState() },
                 onVerifyPinWithLockout = { crypto.verifyPinWithLockout(it) },
                 onBiometricSuccess = { crypto.resetPinLockout() },
+                onToggleBiometric = { enabled ->
+                    crypto.setBiometricEnabled(enabled)
+                    secSettings = crypto.getSecuritySettings()
+                },
+                onUpdateAutoLockTimeout = { timeoutMs ->
+                    crypto.setAutoLockTimeoutMs(timeoutMs)
+                    secSettings = crypto.getSecuritySettings()
+                },
+                onChangePin = { currentPin, newPin ->
+                    crypto.changePin(currentPin, newPin)
+                },
                 onSaveEntry = { saved ->
                     dbHelper.upsertEntry(saved)
                     entries = dbHelper.getAllEntries()
