@@ -39,9 +39,9 @@ object AppUpdateService {
     private var checkedThisLaunch = false
 
     val CURRENT_VERSION_CHANGELOG = listOf(
-        "Penyederhanaan cadangan ke Google Drive agar bisa langsung dipakai semua pengguna tanpa login OAuth yang rumit.",
-        "Tombol baru Ke Drive / Bagikan untuk menyimpan file .vault terenkripsi lewat menu Bagikan Android.",
-        "Pemulihan data kini bisa langsung memilih file .vault dari Google Drive maupun penyimpanan HP dalam satu tombol."
+        "Dukungan cadangan Google Drive langsung satu klik ke folder LaciSandiBackup menggunakan izin akses per-file yang lebih aman.",
+        "Penanganan izin Google Drive dan pesan status yang lebih jelas saat menghubungkan akun Google.",
+        "Tetap dilengkapi opsi Simpan ke HP dan Bagikan file cadangan .vault."
     )
 
     fun shouldShowPostUpdateChangelog(context: Context): Boolean {

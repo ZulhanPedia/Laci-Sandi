@@ -1,5 +1,6 @@
 -keep class androidx.biometric.** { *; }
 -keep class com.zulhanpedia.lacisandi.** { *; }
+-keep class com.google.android.gms.auth.** { *; }
 -dontwarn com.google.android.gms.**
 -dontwarn org.conscrypt.**
 -dontwarn javax.annotation.**

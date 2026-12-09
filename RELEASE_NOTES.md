@@ -1,3 +1,3 @@
-- Penyederhanaan cadangan ke Google Drive agar bisa langsung dipakai semua pengguna tanpa login OAuth yang rumit.
-- Tombol baru Simpan ke Drive / Bagikan untuk mengunggah file .vault terenkripsi lewat menu Bagikan Android.
-- Pemulihan data bisa langsung memilih file .vault dari Google Drive maupun penyimpanan HP dalam satu tombol.
+- Dukungan cadangan Google Drive langsung satu klik ke folder LaciSandiBackup menggunakan izin akses per-file yang lebih aman.
+- Penanganan izin Google Drive dan pesan status yang lebih jelas saat menghubungkan akun Google.
+- Tetap dilengkapi opsi Simpan ke HP dan Bagikan file cadangan .vault.
