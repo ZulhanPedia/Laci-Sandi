@@ -1,3 +1,0 @@
-- Dukungan cadangan Google Drive langsung satu klik ke folder LaciSandiBackup menggunakan izin akses per-file yang lebih aman.
-- Penanganan izin Google Drive dan pesan status yang lebih jelas saat menghubungkan akun Google.
-- Tetap dilengkapi opsi Simpan ke HP dan Bagikan file cadangan .vault.
