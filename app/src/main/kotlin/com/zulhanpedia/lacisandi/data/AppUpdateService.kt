@@ -39,9 +39,9 @@ object AppUpdateService {
     private var checkedThisLaunch = false
 
     val CURRENT_VERSION_CHANGELOG = listOf(
-        "Menu Pengaturan baru untuk ubah PIN, kelola sidik jari, atur jeda kunci otomatis, dan cek pembaruan manual.",
-        "Dukungan Isi Otomatis (Autofill) Android untuk mengisi username dan sandi di browser serta aplikasi lain.",
-        "Pengisian otomatis tetap dilindungi verifikasi sidik jari atau PIN sebelum data diisi."
+        "Penyederhanaan cadangan ke Google Drive agar bisa langsung dipakai semua pengguna tanpa login OAuth yang rumit.",
+        "Tombol baru Ke Drive / Bagikan untuk menyimpan file .vault terenkripsi lewat menu Bagikan Android.",
+        "Pemulihan data kini bisa langsung memilih file .vault dari Google Drive maupun penyimpanan HP dalam satu tombol."
     )
 
     fun shouldShowPostUpdateChangelog(context: Context): Boolean {

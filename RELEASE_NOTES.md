@@ -1,3 +1,3 @@
-- Penambahan menu Pengaturan untuk ubah PIN, atur sidik jari, jeda kunci otomatis, dan cek pembaruan manual.
-- Dukungan Isi Otomatis (Autofill) Android untuk membantu mengisi username dan sandi di browser maupun aplikasi lain.
-- Pengisian otomatis tetap dilindungi verifikasi sidik jari atau PIN sebelum data ditampilkan.
+- Penyederhanaan cadangan ke Google Drive agar bisa langsung dipakai semua pengguna tanpa login OAuth yang rumit.
+- Tombol baru Simpan ke Drive / Bagikan untuk mengunggah file .vault terenkripsi lewat menu Bagikan Android.
+- Pemulihan data bisa langsung memilih file .vault dari Google Drive maupun penyimpanan HP dalam satu tombol.

@@ -44,13 +44,6 @@ data class SecuritySettings(
     val autoLockTimeoutMs: Long = 30_000L
 )
 
-data class DriveBackupItem(
-    val id: String,
-    val name: String,
-    val createdTime: String,
-    val sizeBytes: Long
-)
-
 fun normalizeAppKey(appName: String, appUrl: String = ""): String {
     val cleanUrl = appUrl.trim()
         .lowercase(Locale.ROOT)
