@@ -49,7 +49,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zulhanpedia.lacisandi.model.AppGroup
-import com.zulhanpedia.lacisandi.model.ThemePref
 import com.zulhanpedia.lacisandi.model.VaultEntry
 import com.zulhanpedia.lacisandi.model.groupVaultEntries
 import com.zulhanpedia.lacisandi.ui.components.EntryFormSheet
@@ -64,8 +63,6 @@ fun HomeScreen(
     entries: List<VaultEntry>,
     isUnlocked: Boolean,
     biometricEnabled: Boolean,
-    themePref: ThemePref,
-    onCycleTheme: () -> Unit,
     onSetUnlocked: (Boolean) -> Unit,
     onVerifyPin: (String) -> Boolean,
     onSaveEntry: (VaultEntry) -> Unit,
@@ -122,7 +119,6 @@ fun HomeScreen(
         topBar = {
             FinderHeader(
                 isUnlocked = isUnlocked,
-                themePref = themePref,
                 onToggleLock = {
                     if (isUnlocked) {
                         onSetUnlocked(false)
@@ -130,8 +126,7 @@ fun HomeScreen(
                     } else {
                         requestUnlock()
                     }
-                },
-                onCycleTheme = onCycleTheme
+                }
             )
         },
         floatingActionButton = {

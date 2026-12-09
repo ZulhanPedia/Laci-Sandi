@@ -1,6 +1,7 @@
 package com.zulhanpedia.lacisandi
 
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -11,6 +12,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -21,9 +23,11 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.zulhanpedia.lacisandi.data.KeystoreCrypto
 import com.zulhanpedia.lacisandi.data.VaultDatabaseHelper
-import com.zulhanpedia.lacisandi.model.ThemePref
+import com.zulhanpedia.lacisandi.ui.screens.AppLockGateScreen
 import com.zulhanpedia.lacisandi.ui.screens.HomeScreen
 import com.zulhanpedia.lacisandi.ui.screens.InitialLockSetupScreen
+
+private const val BACKGROUND_LOCK_TIMEOUT_MS = 30_000L
 
 private val LightPalette = lightColorScheme(
     primary = Color(0xFF0B4F6C),
@@ -74,43 +78,55 @@ private fun LaciSandiRoot(
 ) {
     var secSettings by remember { mutableStateOf(crypto.getSecuritySettings()) }
     var entries by remember { mutableStateOf(dbHelper.getAllEntries()) }
+    var isAppEntered by remember { mutableStateOf(false) }
     var isUnlocked by remember { mutableStateOf(false) }
-    var themePref by remember { mutableStateOf(ThemePref.SYSTEM) }
     var suppressAutoLock by remember { mutableStateOf(false) }
+    var backgroundedAtElapsedMs by remember { mutableLongStateOf(0L) }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP && !suppressAutoLock) {
-                isUnlocked = false
+            when (event) {
+                Lifecycle.Event.ON_STOP -> {
+                    if (!suppressAutoLock && secSettings.isConfigured) {
+                        backgroundedAtElapsedMs = SystemClock.elapsedRealtime()
+                    }
+                }
+                Lifecycle.Event.ON_START -> {
+                    if (backgroundedAtElapsedMs > 0L && secSettings.isConfigured) {
+                        val elapsed = SystemClock.elapsedRealtime() - backgroundedAtElapsedMs
+                        if (elapsed >= BACKGROUND_LOCK_TIMEOUT_MS) {
+                            isAppEntered = false
+                            isUnlocked = false
+                        }
+                    }
+                    backgroundedAtElapsedMs = 0L
+                }
+                else -> Unit
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val useDark = when (themePref) {
-        ThemePref.SYSTEM -> isSystemInDarkTheme()
-        ThemePref.LIGHT -> false
-        ThemePref.DARK -> true
-    }
-
-    fun cycleTheme() {
-        themePref = when (themePref) {
-            ThemePref.SYSTEM -> ThemePref.DARK
-            ThemePref.DARK -> ThemePref.LIGHT
-            ThemePref.LIGHT -> ThemePref.SYSTEM
-        }
-    }
+    val useDark = isSystemInDarkTheme()
 
     MaterialTheme(colorScheme = if (useDark) DarkPalette else LightPalette) {
         if (!secSettings.isConfigured) {
             InitialLockSetupScreen(
-                themePref = themePref,
-                onCycleTheme = ::cycleTheme,
                 onSetupComplete = { pin, bioEnabled ->
                     crypto.saveInitialSecurity(pin, bioEnabled)
                     secSettings = crypto.getSecuritySettings()
+                    isAppEntered = true
+                    isUnlocked = true
+                }
+            )
+        } else if (!isAppEntered) {
+            AppLockGateScreen(
+                biometricEnabled = secSettings.biometricEnabled,
+                onVerifyPin = { crypto.verifyPin(it) },
+                onUnlockSuccess = {
+                    isAppEntered = true
                     isUnlocked = true
                 }
             )
@@ -119,8 +135,6 @@ private fun LaciSandiRoot(
                 entries = entries,
                 isUnlocked = isUnlocked,
                 biometricEnabled = secSettings.biometricEnabled,
-                themePref = themePref,
-                onCycleTheme = ::cycleTheme,
                 onSetUnlocked = { isUnlocked = it },
                 onVerifyPin = { crypto.verifyPin(it) },
                 onSaveEntry = { saved ->

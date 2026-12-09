@@ -42,13 +42,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.zulhanpedia.lacisandi.model.ThemePref
 import com.zulhanpedia.lacisandi.ui.components.FinderHeader
 
 @Composable
 fun InitialLockSetupScreen(
-    themePref: ThemePref,
-    onCycleTheme: () -> Unit,
     onSetupComplete: (pin: String, biometricEnabled: Boolean) -> Unit
 ) {
     var pin by remember { mutableStateOf("") }
@@ -60,9 +57,7 @@ fun InitialLockSetupScreen(
         topBar = {
             FinderHeader(
                 isUnlocked = false,
-                themePref = themePref,
-                onToggleLock = null,
-                onCycleTheme = onCycleTheme
+                onToggleLock = null
             )
         }
     ) { padding ->

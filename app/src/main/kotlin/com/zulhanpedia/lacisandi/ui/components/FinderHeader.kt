@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,13 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.LightMode
-import androidx.compose.material.icons.outlined.SettingsBrightness
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -38,14 +33,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.zulhanpedia.lacisandi.model.ThemePref
 
 @Composable
 fun FinderHeader(
     isUnlocked: Boolean,
-    themePref: ThemePref,
     onToggleLock: (() -> Unit)?,
-    onCycleTheme: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
     val pulseTransition = rememberInfiniteTransition(label = "lock_dot_pulse")
@@ -76,12 +68,12 @@ fun FinderHeader(
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
         modifier = modifier.fillMaxWidth()
     ) {
-        androidx.compose.foundation.layout.Column {
+        Column {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .height(56.dp)
+                    .height(52.dp)
                     .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -111,62 +103,40 @@ fun FinderHeader(
                     )
                 }
 
-                // Top-right: Theme cycle + Unlock / Locked status button
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                // Top-right: Compact Unlock / Locked badge (theme toggle removed; auto follows system)
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = bgTint,
+                    border = BorderStroke(1.dp, borderTint),
+                    modifier = Modifier
+                        .height(30.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .then(
+                            if (onToggleLock != null) {
+                                Modifier.clickable(onClick = onToggleLock)
+                            } else {
+                                Modifier
+                            }
+                        )
                 ) {
-                    if (onCycleTheme != null) {
-                        IconButton(
-                            onClick = onCycleTheme,
-                            modifier = Modifier.size(38.dp)
-                        ) {
-                            Icon(
-                                imageVector = when (themePref) {
-                                    ThemePref.SYSTEM -> Icons.Outlined.SettingsBrightness
-                                    ThemePref.LIGHT -> Icons.Outlined.LightMode
-                                    ThemePref.DARK -> Icons.Outlined.DarkMode
-                                },
-                                contentDescription = "Ubah tema tampilan",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = bgTint,
-                        border = BorderStroke(1.dp, borderTint),
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .then(
-                                if (onToggleLock != null) {
-                                    Modifier.clickable(onClick = onToggleLock)
-                                } else {
-                                    Modifier
-                                }
-                            )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(7.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(9.dp)
-                                    .alpha(pulseAlpha)
-                                    .clip(CircleShape)
-                                    .background(dotColor)
-                            )
-                            Text(
-                                text = if (isUnlocked) "Unlock" else "Locked",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = labelColor
-                            )
-                        }
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .alpha(pulseAlpha)
+                                .clip(CircleShape)
+                                .background(dotColor)
+                        )
+                        Text(
+                            text = if (isUnlocked) "Unlock" else "Locked",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = labelColor
+                        )
                     }
                 }
             }
