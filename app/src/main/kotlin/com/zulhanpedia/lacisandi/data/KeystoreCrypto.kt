@@ -97,10 +97,77 @@ class KeystoreCrypto(context: Context) {
         }
     }
 
+    fun getPinLockoutState(): PinLockoutState {
+        val failed = prefs.getInt(KEY_FAILED_PIN_COUNT, 0)
+        val lockUntil = prefs.getLong(KEY_PIN_LOCK_UNTIL_MS, 0L)
+        val now = System.currentTimeMillis()
+        val maxReasonableMs = 3_600_000L // guard against anomalous clock jumps > 1h
+        val rawRemainingMs = (lockUntil - now).coerceAtMost(maxReasonableMs)
+        val remainingSec = if (rawRemainingMs > 0L) (rawRemainingMs + 999L) / 1000L else 0L
+        if (remainingSec == 0L && lockUntil > 0L) {
+            prefs.edit().putLong(KEY_PIN_LOCK_UNTIL_MS, 0L).apply()
+        }
+        return PinLockoutState(
+            failedAttempts = failed,
+            remainingSeconds = remainingSec
+        )
+    }
+
+    fun verifyPinWithLockout(inputPin: String): PinVerifyResult {
+        val lockout = getPinLockoutState()
+        if (lockout.isLockedOut) {
+            return PinVerifyResult.LockedOut(lockout.remainingSeconds)
+        }
+        return if (verifyPin(inputPin)) {
+            resetPinLockout()
+            PinVerifyResult.Success
+        } else {
+            val nextFailed = prefs.getInt(KEY_FAILED_PIN_COUNT, 0) + 1
+            if (nextFailed >= MAX_FREE_ATTEMPTS) {
+                val penaltySec = (nextFailed - (MAX_FREE_ATTEMPTS - 1)) * LOCKOUT_STEP_SECONDS
+                val untilMs = System.currentTimeMillis() + penaltySec * 1000L
+                prefs.edit()
+                    .putInt(KEY_FAILED_PIN_COUNT, nextFailed)
+                    .putLong(KEY_PIN_LOCK_UNTIL_MS, untilMs)
+                    .apply()
+                PinVerifyResult.Failed(attemptsLeft = 0, lockoutSeconds = penaltySec)
+            } else {
+                prefs.edit()
+                    .putInt(KEY_FAILED_PIN_COUNT, nextFailed)
+                    .putLong(KEY_PIN_LOCK_UNTIL_MS, 0L)
+                    .apply()
+                PinVerifyResult.Failed(
+                    attemptsLeft = MAX_FREE_ATTEMPTS - nextFailed,
+                    lockoutSeconds = 0L
+                )
+            }
+        }
+    }
+
+    fun resetPinLockout() {
+        prefs.edit()
+            .putInt(KEY_FAILED_PIN_COUNT, 0)
+            .putLong(KEY_PIN_LOCK_UNTIL_MS, 0L)
+            .apply()
+    }
+
     private fun pbkdf2Pin(pin: String, salt: ByteArray): ByteArray {
         val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
         val spec = PBEKeySpec(pin.toCharArray(), salt, 60_000, 256)
         return factory.generateSecret(spec).encoded
+    }
+
+    data class PinLockoutState(
+        val failedAttempts: Int,
+        val remainingSeconds: Long
+    ) {
+        val isLockedOut: Boolean get() = remainingSeconds > 0L
+    }
+
+    sealed class PinVerifyResult {
+        data object Success : PinVerifyResult()
+        data class Failed(val attemptsLeft: Int, val lockoutSeconds: Long) : PinVerifyResult()
+        data class LockedOut(val remainingSeconds: Long) : PinVerifyResult()
     }
 
     companion object {
@@ -111,5 +178,9 @@ class KeystoreCrypto(context: Context) {
         private const val KEY_PIN_SALT = "pin_salt"
         private const val KEY_PIN_HASH = "pin_hash"
         private const val KEY_BIO_ENABLED = "bio_enabled"
+        private const val KEY_FAILED_PIN_COUNT = "failed_pin_count"
+        private const val KEY_PIN_LOCK_UNTIL_MS = "pin_lock_until_ms"
+        private const val MAX_FREE_ATTEMPTS = 3
+        private const val LOCKOUT_STEP_SECONDS = 30L
     }
 }

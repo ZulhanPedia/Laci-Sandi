@@ -39,11 +39,10 @@ object AppUpdateService {
     private var checkedThisLaunch = false
 
     val CURRENT_VERSION_CHANGELOG = listOf(
-        "Pembaruan aplikasi kini bisa diunduh dan dipasang langsung dari dalam LaciSandi.",
-        "Pop-up catatan perubahan tampil setiap ada pembaruan baru maupun setelah update terpasang.",
-        "Tersedia pilihan Update Nanti jika Anda belum ingin memperbarui aplikasi saat ini.",
-        "Keamanan kunci otomatis aktif kembali setelah aplikasi ditinggalkan selama 30 detik.",
-        "Indikator status kunci lebih ringkas dan tema otomatis mengikuti sistem perangkat."
+        "Tampilan pop-up pembaruan lebih rapi dan mudah dibaca.",
+        "Batas salah PIN 3 kali dengan jeda tunggu bertahap 30 detik untuk keamanan tambahan.",
+        "Halaman Cadangkan & Pulihkan Data disederhanakan agar mudah dipahami.",
+        "Cadangan data kini dapat dikunci langsung menggunakan PIN aplikasi."
     )
 
     fun shouldShowPostUpdateChangelog(context: Context): Boolean {

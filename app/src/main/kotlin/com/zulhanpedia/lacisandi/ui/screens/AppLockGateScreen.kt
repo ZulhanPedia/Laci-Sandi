@@ -21,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -33,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -47,17 +49,37 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import com.zulhanpedia.lacisandi.data.KeystoreCrypto
 import com.zulhanpedia.lacisandi.ui.components.FinderHeader
+import kotlinx.coroutines.delay
 
 @Composable
 fun AppLockGateScreen(
     biometricEnabled: Boolean,
-    onVerifyPin: (String) -> Boolean,
+    onGetLockoutState: () -> KeystoreCrypto.PinLockoutState,
+    onVerifyPinWithLockout: (String) -> KeystoreCrypto.PinVerifyResult,
+    onBiometricSuccess: () -> Unit,
     onUnlockSuccess: () -> Unit
 ) {
     val context = LocalContext.current
     var pinInput by remember { mutableStateOf("") }
     var errorMsg by remember { mutableStateOf<String?>(null) }
+    var remainingSeconds by remember {
+        mutableLongStateOf(onGetLockoutState().remainingSeconds)
+    }
+
+    LaunchedEffect(remainingSeconds) {
+        if (remainingSeconds > 0L) {
+            delay(1000L)
+            val next = onGetLockoutState().remainingSeconds
+            remainingSeconds = next
+            if (next == 0L) {
+                errorMsg = null
+            }
+        }
+    }
+
+    val isLockedOut = remainingSeconds > 0L
 
     val canBiometric = remember(context, biometricEnabled) {
         if (!biometricEnabled) false
@@ -78,6 +100,7 @@ fun AppLockGateScreen(
             executor,
             object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    onBiometricSuccess()
                     onUnlockSuccess()
                 }
 
@@ -103,7 +126,7 @@ fun AppLockGateScreen(
         }
     }
 
-    val isReady = pinInput.length == 6
+    val isReady = pinInput.length == 6 && !isLockedOut
 
     Scaffold(
         topBar = {
@@ -180,9 +203,12 @@ fun AppLockGateScreen(
                     OutlinedTextField(
                         value = pinInput,
                         onValueChange = { raw ->
-                            pinInput = raw.filter { it.isDigit() }.take(6)
-                            errorMsg = null
+                            if (!isLockedOut) {
+                                pinInput = raw.filter { it.isDigit() }.take(6)
+                                errorMsg = null
+                            }
                         },
+                        enabled = !isLockedOut,
                         label = { Text("Masukkan PIN 6 digit") },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
@@ -190,7 +216,32 @@ fun AppLockGateScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    if (errorMsg != null) {
+                    if (isLockedOut) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.errorContainer,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Timer,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = "Salah memasukkan PIN terlalu sering. Tunggu $remainingSeconds detik sebelum mencoba lagi.",
+                                    fontSize = 12.sp,
+                                    lineHeight = 17.sp,
+                                    color = MaterialTheme.colorScheme.onErrorContainer
+                                )
+                            }
+                        }
+                    } else if (errorMsg != null) {
                         Text(
                             text = errorMsg!!,
                             fontSize = 12.sp,
@@ -200,10 +251,21 @@ fun AppLockGateScreen(
 
                     Button(
                         onClick = {
-                            if (onVerifyPin(pinInput)) {
-                                onUnlockSuccess()
-                            } else {
-                                errorMsg = "PIN salah. Silakan coba lagi."
+                            when (val result = onVerifyPinWithLockout(pinInput)) {
+                                is KeystoreCrypto.PinVerifyResult.Success -> onUnlockSuccess()
+                                is KeystoreCrypto.PinVerifyResult.Failed -> {
+                                    pinInput = ""
+                                    if (result.lockoutSeconds > 0L) {
+                                        remainingSeconds = result.lockoutSeconds
+                                        errorMsg = null
+                                    } else {
+                                        errorMsg = "PIN salah. Sisa ${result.attemptsLeft} percobaan sebelum terkunci 30 detik."
+                                    }
+                                }
+                                is KeystoreCrypto.PinVerifyResult.LockedOut -> {
+                                    pinInput = ""
+                                    remainingSeconds = result.remainingSeconds
+                                }
                             }
                         },
                         enabled = isReady,
@@ -219,7 +281,7 @@ fun AppLockGateScreen(
                             .height(48.dp)
                     ) {
                         Text(
-                            text = "Masuk ke Aplikasi",
+                            text = if (isLockedOut) "Tunggu ${remainingSeconds}d" else "Masuk ke Aplikasi",
                             color = if (isReady) Color.White else Color(0xFF9CA3AF),
                             fontWeight = FontWeight.SemiBold
                         )

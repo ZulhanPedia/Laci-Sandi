@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zulhanpedia.lacisandi.data.AppUpdateInfo
 import com.zulhanpedia.lacisandi.data.AppUpdateService
+import com.zulhanpedia.lacisandi.data.KeystoreCrypto
 import com.zulhanpedia.lacisandi.model.AppGroup
 import com.zulhanpedia.lacisandi.model.VaultEntry
 import com.zulhanpedia.lacisandi.model.groupVaultEntries
@@ -71,6 +72,9 @@ fun HomeScreen(
     biometricEnabled: Boolean,
     onSetUnlocked: (Boolean) -> Unit,
     onVerifyPin: (String) -> Boolean,
+    onGetLockoutState: () -> KeystoreCrypto.PinLockoutState,
+    onVerifyPinWithLockout: (String) -> KeystoreCrypto.PinVerifyResult,
+    onBiometricSuccess: () -> Unit,
     onSaveEntry: (VaultEntry) -> Unit,
     onDeleteEntry: (VaultEntry) -> Unit,
     onRestoreEntries: (List<VaultEntry>, Boolean) -> Unit,
@@ -201,6 +205,7 @@ fun HomeScreen(
             if (selectedTab == 1) {
                 DriveBackupScreen(
                     entries = entries,
+                    onVerifyAppPin = onVerifyPin,
                     onRestoreEntries = { restored, replace ->
                         onRestoreEntries(restored, replace)
                     },
@@ -345,7 +350,9 @@ fun HomeScreen(
     if (showUnlockModal) {
         UnlockModal(
             biometricEnabled = biometricEnabled,
-            onVerifyPin = onVerifyPin,
+            onGetLockoutState = onGetLockoutState,
+            onVerifyPinWithLockout = onVerifyPinWithLockout,
+            onBiometricSuccess = onBiometricSuccess,
             onSuccess = {
                 onSetUnlocked(true)
                 val cb = pendingAfterUnlock

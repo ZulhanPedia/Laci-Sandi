@@ -125,7 +125,9 @@ private fun LaciSandiRoot(
         } else if (!isAppEntered) {
             AppLockGateScreen(
                 biometricEnabled = secSettings.biometricEnabled,
-                onVerifyPin = { crypto.verifyPin(it) },
+                onGetLockoutState = { crypto.getPinLockoutState() },
+                onVerifyPinWithLockout = { crypto.verifyPinWithLockout(it) },
+                onBiometricSuccess = { crypto.resetPinLockout() },
                 onUnlockSuccess = {
                     isAppEntered = true
                     isUnlocked = true
@@ -138,6 +140,9 @@ private fun LaciSandiRoot(
                 biometricEnabled = secSettings.biometricEnabled,
                 onSetUnlocked = { isUnlocked = it },
                 onVerifyPin = { crypto.verifyPin(it) },
+                onGetLockoutState = { crypto.getPinLockoutState() },
+                onVerifyPinWithLockout = { crypto.verifyPinWithLockout(it) },
+                onBiometricSuccess = { crypto.resetPinLockout() },
                 onSaveEntry = { saved ->
                     dbHelper.upsertEntry(saved)
                     entries = dbHelper.getAllEntries()
