@@ -1,0 +1,370 @@
+package com.zulhanpedia.lacisandi.ui.screens
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.Cloud
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.zulhanpedia.lacisandi.model.AppGroup
+import com.zulhanpedia.lacisandi.model.ThemePref
+import com.zulhanpedia.lacisandi.model.VaultEntry
+import com.zulhanpedia.lacisandi.model.groupVaultEntries
+import com.zulhanpedia.lacisandi.ui.components.EntryFormSheet
+import com.zulhanpedia.lacisandi.ui.components.FinderHeader
+import com.zulhanpedia.lacisandi.ui.components.FolderIcon
+import com.zulhanpedia.lacisandi.ui.components.UnlockModal
+import kotlinx.coroutines.launch
+import java.util.Locale
+
+@Composable
+fun HomeScreen(
+    entries: List<VaultEntry>,
+    isUnlocked: Boolean,
+    biometricEnabled: Boolean,
+    themePref: ThemePref,
+    onCycleTheme: () -> Unit,
+    onSetUnlocked: (Boolean) -> Unit,
+    onVerifyPin: (String) -> Boolean,
+    onSaveEntry: (VaultEntry) -> Unit,
+    onDeleteEntry: (VaultEntry) -> Unit,
+    onRestoreEntries: (List<VaultEntry>, Boolean) -> Unit,
+    onExternalActivityOpening: (Boolean) -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    var selectedTab by remember { mutableIntStateOf(0) } // 0 = Beranda, 1 = Drive
+    var searchQuery by remember { mutableStateOf("") }
+    var activeGroupKey by remember { mutableStateOf<String?>(null) }
+
+    var unlockPromptReason by remember { mutableStateOf<String?>(null) }
+    var pendingAfterUnlock by remember { mutableStateOf<(() -> Unit)?>(null) }
+
+    var showEntrySheet by remember { mutableStateOf(false) }
+    var editingEntry by remember { mutableStateOf<VaultEntry?>(null) }
+    var prefilledGroup by remember { mutableStateOf<AppGroup?>(null) }
+
+    val allGroups = remember(entries) { groupVaultEntries(entries) }
+    val filteredGroups = remember(allGroups, searchQuery) {
+        val q = searchQuery.trim().lowercase(Locale.ROOT)
+        if (q.isEmpty()) allGroups
+        else allGroups.filter { grp ->
+            grp.displayName.lowercase(Locale.ROOT).contains(q) ||
+                grp.primaryUrl.lowercase(Locale.ROOT).contains(q) ||
+                grp.entries.any { it.username.lowercase(Locale.ROOT).contains(q) }
+        }
+    }
+    val activeGroup = remember(allGroups, activeGroupKey) {
+        activeGroupKey?.let { key -> allGroups.firstOrNull { it.groupKey == key } }
+    }
+
+    fun showNotice(msg: String) {
+        scope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            snackbarHostState.showSnackbar(msg)
+        }
+    }
+
+    fun requestUnlock(reason: String, afterUnlock: (() -> Unit)? = null) {
+        unlockPromptReason = reason
+        pendingAfterUnlock = afterUnlock
+    }
+
+    BackHandler(enabled = activeGroup != null) {
+        activeGroupKey = null
+    }
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        topBar = {
+            FinderHeader(
+                isUnlocked = isUnlocked,
+                themePref = themePref,
+                onToggleLock = {
+                    if (isUnlocked) {
+                        onSetUnlocked(false)
+                        showNotice("Brankas dikunci (Locked) · Password kembali disembunyikan.")
+                    } else {
+                        requestUnlock("Verifikasi 1x dengan sidik jari atau PIN untuk membuka sesi lihat password.")
+                    }
+                },
+                onCycleTheme = onCycleTheme
+            )
+        },
+        floatingActionButton = {
+            // Floating (+) ONLY shown on Beranda main list (hidden inside folder & Drive tab)
+            if (selectedTab == 0 && activeGroup == null) {
+                FloatingActionButton(
+                    onClick = {
+                        editingEntry = null
+                        prefilledGroup = null
+                        showEntrySheet = true
+                    },
+                    containerColor = Color(0xFF0B4F6C),
+                    contentColor = Color(0xFFD8F3FF),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.size(58.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Add,
+                        contentDescription = "Tambah password baru",
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+            }
+        },
+        bottomBar = {
+            NavigationBar {
+                NavigationBarItem(
+                    selected = selectedTab == 0,
+                    onClick = {
+                        selectedTab = 0
+                        activeGroupKey = null
+                    },
+                    icon = { Icon(Icons.Outlined.Folder, contentDescription = null) },
+                    label = { Text("Beranda") }
+                )
+                NavigationBarItem(
+                    selected = selectedTab == 1,
+                    onClick = {
+                        selectedTab = 1
+                        activeGroupKey = null
+                    },
+                    icon = { Icon(Icons.Outlined.Cloud, contentDescription = null) },
+                    label = { Text("Drive") }
+                )
+            }
+        }
+    ) { padding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+        ) {
+            if (selectedTab == 1) {
+                DriveBackupScreen(
+                    entries = entries,
+                    onRestoreEntries = { restored, replace ->
+                        onRestoreEntries(restored, replace)
+                    },
+                    onExternalActivityOpening = onExternalActivityOpening
+                )
+            } else if (activeGroup != null) {
+                GroupDetailScreen(
+                    group = activeGroup,
+                    isUnlocked = isUnlocked,
+                    onBack = { activeGroupKey = null },
+                    onRequestUnlock = { reason, cb -> requestUnlock(reason, cb) },
+                    onAddAccount = {
+                        editingEntry = null
+                        prefilledGroup = activeGroup
+                        showEntrySheet = true
+                    },
+                    onEditEntry = { entry ->
+                        editingEntry = entry
+                        prefilledGroup = null
+                        showEntrySheet = true
+                    },
+                    onDeleteEntry = { entry ->
+                        onDeleteEntry(entry)
+                        showNotice("Akun ${entry.username} dihapus.")
+                    },
+                    onStatusMessage = { msg -> showNotice(msg) }
+                )
+            } else {
+                // Beranda: List-only Finder folder list + Search-only filter
+                Column(modifier = Modifier.fillMaxSize()) {
+                    Surface(color = MaterialTheme.colorScheme.surface) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column {
+                                    Text(
+                                        text = "Beranda",
+                                        fontSize = 17.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = "${filteredGroups.size} group aplikasi",
+                                        fontSize = 12.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+
+                            OutlinedTextField(
+                                value = searchQuery,
+                                onValueChange = { searchQuery = it },
+                                placeholder = { Text("Cari aplikasi, website, atau username...") },
+                                leadingIcon = {
+                                    Icon(Icons.Outlined.Search, contentDescription = null)
+                                },
+                                singleLine = true,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+                    if (filteredGroups.isEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(24.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = "Tidak ada folder ditemukan",
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = "Tekan tombol + di kanan bawah untuk menambahkan akun baru.",
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(bottom = 92.dp)
+                        ) {
+                            items(filteredGroups, key = { it.groupKey }) { group ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { activeGroupKey = group.groupKey }
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    FolderIcon(
+                                        groupKey = group.groupKey,
+                                        displayName = group.displayName,
+                                        size = 42.dp
+                                    )
+                                    Spacer(modifier = Modifier.width(14.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = group.displayName,
+                                            fontSize = 15.sp,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        Text(
+                                            text = "${group.entries.size} akun",
+                                            fontSize = 12.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Icon(
+                                        imageVector = Icons.Outlined.ChevronRight,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(start = 72.dp, end = 16.dp),
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (unlockPromptReason != null) {
+        UnlockModal(
+            reason = unlockPromptReason!!,
+            biometricEnabled = biometricEnabled,
+            onVerifyPin = onVerifyPin,
+            onSuccess = {
+                onSetUnlocked(true)
+                val cb = pendingAfterUnlock
+                unlockPromptReason = null
+                pendingAfterUnlock = null
+                cb?.invoke()
+                showNotice("Sesi terbuka (Unlock) · Password kini dapat dilihat.")
+            },
+            onDismiss = {
+                unlockPromptReason = null
+                pendingAfterUnlock = null
+            }
+        )
+    }
+
+    if (showEntrySheet) {
+        EntryFormSheet(
+            editingEntry = editingEntry,
+            prefilledGroup = prefilledGroup,
+            onSave = { saved ->
+                onSaveEntry(saved)
+                showEntrySheet = false
+                editingEntry = null
+                prefilledGroup = null
+                activeGroupKey = saved.groupKey
+                showNotice("Akun ${saved.appName} tersimpan terenkripsi.")
+            },
+            onDismiss = {
+                showEntrySheet = false
+                editingEntry = null
+                prefilledGroup = null
+            }
+        )
+    }
+}

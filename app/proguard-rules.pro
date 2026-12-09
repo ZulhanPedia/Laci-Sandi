@@ -1,0 +1,5 @@
+-keep class androidx.biometric.** { *; }
+-keep class com.zulhanpedia.lacisandi.** { *; }
+-dontwarn com.google.android.gms.**
+-dontwarn org.conscrypt.**
+-dontwarn javax.annotation.**
